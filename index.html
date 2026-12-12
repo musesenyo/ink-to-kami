@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>インクと紙</title>
+<meta name="claude:search" content="白い紙にCMYのインクをたらすインタラクティブな作品。タップすると紙の繊維に沿って網目状ににじみ、スワイプするとマーブリングのように混ざる。水彩やエブルのような流体シミュレーションの遊び。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--line:rgba(43,42,39,.14);--bg:#e9e5dc;--ui:#2b2a27;--ui-soft:rgba(43,42,39,.55);--bar:rgba(247,243,234,.82);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--line:rgba(236,231,218,.16);--bg:#1b1a18;--ui:#ece7da;--ui-soft:rgba(236,231,218,.6);--bar:rgba(30,29,27,.78)}}
+:root[data-theme="dark"]{--line:rgba(236,231,218,.16);--bg:#1b1a18;--ui:#ece7da;--ui-soft:rgba(236,231,218,.6);--bar:rgba(30,29,27,.78)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ui);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;position:relative;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#hint{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:14px;letter-spacing:.08em;color:var(--ui-soft);pointer-events:none;transition:opacity 1.2s;text-shadow:0 0 6px var(--bg)}
+#hint.off{opacity:0}
+#bar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:9px 12px;max-width:calc(100% - 20px);border-radius:999px;background:var(--bar);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.16);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);transition:padding .3s,background .3s,box-shadow .3s}
+#bar.min{padding:0;background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#bar.min .sw,#bar.min .sep,#bar.min #reset{display:none}
+body.min #hint{opacity:0}
+.sw{position:relative;flex:none;width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;outline-offset:3px;transition:transform .18s,box-shadow .18s}
+.sw::after{content:"";position:absolute;left:22%;top:16%;width:34%;height:24%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(1px)}
+.sw:active{transform:scale(.92)}
+.sep{flex:none;width:1px;height:20px;background:var(--line)}
+#tog{flex:none;width:32px;height:32px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:none;color:var(--ui);cursor:pointer;transition:opacity .3s}
+#tog svg{transition:transform .3s}
+#bar.min #tog{background:var(--bar);box-shadow:0 0 0 1px var(--line);opacity:.5}
+#bar.min #tog svg{transform:rotate(180deg)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bar),0 0 0 3.5px var(--ui);transform:scale(1.08)}
+#reset{font:inherit;font-size:13px;letter-spacing:.06em;white-space:nowrap;color:var(--ui);background:none;border:0;padding:6px 2px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">タップでインクをたらす ／ 長押しでたくさん ／ なぞると混ざる</div>
+<div id="bar">
+  <button class="sw" id="s0" style="background:#1aa7d9" aria-label="シアン" aria-pressed="true"></button>
+  <button class="sw" id="s1" style="background:#e0368f" aria-label="マゼンタ" aria-pressed="false"></button>
+  <button class="sw" id="s2" style="background:#f4d50f" aria-label="イエロー" aria-pressed="false"></button>
+  <button class="sw" id="s3" style="background:#fff;border:1.5px solid rgba(128,128,128,.55)" aria-label="ホワイト" aria-pressed="false"></button>
+  <button class="sw" id="s4" style="background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(150,200,235,.3) 65%);border:1.5px dashed rgba(128,128,128,.7)" aria-label="透明（水）" aria-pressed="false"></button>
+  <span class="sep"></span>
+  <button id="reset">リセット</button>
+  <button id="tog" aria-label="操作を隠す" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>
+</div>
+<script>
+(function(){
+var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var W=200,H,N,u,v,u2,v2,k,pr,dv,q,q2,img,idle=true,sel=0,vmax=0;
+var RATE=.22,SUB=5,DECAY=.9985,S=12;
+function f(){return new Float32Array(N)}
+function init(){
+  var r=cv.getBoundingClientRect();
+  H=Math.max(120,Math.round(W*r.height/r.width));N=W*H;
+  cv.width=W;cv.height=H;
+  u=f();v=f();u2=f();v2=f();pr=f();dv=f();
+  q=[f(),f(),f(),f(),f()];q2=[f(),f(),f(),f(),f()];
+  k=new Float32Array(N);k.fill(.05);
+  var n=Math.round(N/40);
+  for(var a=0;a<n;a++){
+    var x=Math.random()*W,y=Math.random()*H,ang=Math.random()*6.283,len=8+Math.random()*28,cur=(Math.random()-.5)*.12;
+    for(var s=0;s<len;s++){
+      var ix=x|0,iy=y|0;
+      if(ix<0||iy<0||ix>=W||iy>=H)break;
+      var id=iy*W+ix;k[id]=Math.min(1,k[id]+.7);
+      ang+=cur;x+=Math.cos(ang);y+=Math.sin(ang);
+    }
+  }
+  img=ctx.createImageData(W,H);
+  render();
+}
+function diffuse(){
+  var c=q[0],w=q[3];
+  for(var j=1;j<H-1;j++){for(var i=1;i<W-1;i++){
+    var id=j*W+i,wi=w[id],wl=w[id-1],wr=w[id+1],wu=w[id-W],wd=w[id+W];
+    if(wi+wl+wr+wu+wd<.02){for(var t=0;t<5;t++)q2[t][id]=q[t][id];continue}
+    var ki=k[id];
+    var al=Math.min(1,(wi+wl)*.5)*(ki+k[id-1])*.5*RATE;
+    var ar=Math.min(1,(wi+wr)*.5)*(ki+k[id+1])*.5*RATE;
+    var au=Math.min(1,(wi+wu)*.5)*(ki+k[id-W])*.5*RATE;
+    var ad=Math.min(1,(wi+wd)*.5)*(ki+k[id+W])*.5*RATE;
+    for(var t=0;t<5;t++){var a=q[t],s=a[id];
+      q2[t][id]=s+al*(a[id-1]-s)+ar*(a[id+1]-s)+au*(a[id-W]-s)+ad*(a[id+W]-s)}
+  }}
+  var tmp=q;q=q2;q2=tmp;
+}
+function adv(src,dst){
+  for(var j=1;j<H-1;j++){for(var i=1;i<W-1;i++){
+    var id=j*W+i,x=i-u[id],y=j-v[id];
+    if(x<.5)x=.5;else if(x>W-1.5)x=W-1.5;
+    if(y<.5)y=.5;else if(y>H-1.5)y=H-1.5;
+    var i0=x|0,j0=y|0,fx=x-i0,fy=y-j0,p=j0*W+i0;
+    dst[id]=(src[p]*(1-fx)+src[p+1]*fx)*(1-fy)+(src[p+W]*(1-fx)+src[p+W+1]*fx)*fy;
+  }}
+}
+function advectAll(){
+  adv(u,u2);adv(v,v2);
+  for(var t=0;t<5;t++)adv(q[t],q2[t]);
+  for(var id=0;id<N;id++){var mw=Math.min(1,q[3][id]*4);for(var t=0;t<5;t++)if(t!==3)q2[t][id]=q[t][id]+(q2[t][id]-q[t][id])*mw}
+  var a=u;u=u2;u2=a;a=v;v=v2;v2=a;
+  var tmp=q;q=q2;q2=tmp;
+}
+function project(){
+  var i,j,id,it;
+  for(j=1;j<H-1;j++)for(i=1;i<W-1;i++){id=j*W+i;dv[id]=-.5*(u[id+1]-u[id-1]+v[id+W]-v[id-W]);pr[id]=0}
+  for(it=0;it<14;it++)for(j=1;j<H-1;j++)for(i=1;i<W-1;i++){id=j*W+i;pr[id]=(dv[id]+pr[id-1]+pr[id+1]+pr[id-W]+pr[id+W])*.25}
+  for(j=1;j<H-1;j++)for(i=1;i<W-1;i++){id=j*W+i;u[id]-=.5*(pr[id+1]-pr[id-1]);v[id]-=.5*(pr[id+W]-pr[id-W])}
+}
+function render(){
+  var d=img.data,c=q[0],m=q[1],y=q[2],w=q[3],wh=q[4];
+  for(var id=0;id<N;id++){
+    var sh=1-.06*k[id]-.03*Math.min(1,w[id]),cc=c[id],mm=m[id],yy=y[id],ww=wh[id],o=id*4,t=cc+mm+yy+ww,a=1-Math.exp(-S*t),r=0,g=0,b=0;
+    if(t>1e-5){r=(mm*230+yy*255+ww*255)/t;g=(cc*165+mm*20+yy*220+ww*255)/t;b=(cc*230+mm*135+ww*255)/t}
+    d[o]=247*sh*(1-a)+r*a;
+    d[o+1]=243*sh*(1-a)+g*a;
+    d[o+2]=234*sh*(1-a)+b*a;
+    d[o+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+function step(){
+  for(var s=0;s<SUB;s++)diffuse();
+  if(vmax>.01)advectAll();
+  project();
+  var w=q[3],ws=0;vmax=0;
+  for(var id=0;id<N;id++){
+    u[id]*=.95;v[id]*=.95;
+    var a=Math.abs(u[id])+Math.abs(v[id]);if(a>vmax)vmax=a;
+    var x=w[id]*DECAY;if(x<.003)x=0;w[id]=x;ws+=x;
+  }
+  render();
+  if(ws<1&&vmax<.01)idle=true;
+}
+function frame(){
+  if(down&&!down.moved){var h=performance.now()-down.t;if(h>220){down.held=true;drop(down.gx,down.gy,.06+Math.min(h,2500)/2500*.4)}}
+  if(!idle)step();requestAnimationFrame(frame)}
+function water(gx,gy,a){
+  var rs=a<1?1+a*3.5:1,R=Math.round(14*rs),s2=72*rs*rs,i,j,t,id,ex,ey,g,k,x,y,i0=Math.max(1,(gx-R)|0),i1=Math.min(W-2,(gx+R)|0),j0=Math.max(1,(gy-R)|0),j1=Math.min(H-2,(gy+R)|0),bw=i1-i0+1,bh=j1-j0+1;
+  if(bw<3||bh<3)return;
+  var wt=Math.max(a,.8),push=Math.min(1,a*3),CHs=[0,1,2,4],tmp=new Float32Array(bw*bh);
+  for(j=j0;j<=j1;j++)for(i=i0;i<=i1;i++){ex=i-gx;ey=j-gy;g=Math.exp(-(ex*ex+ey*ey)/s2);id=j*W+i;q[3][id]=Math.min(4,q[3][id]+3.2*g*wt)}
+  for(t=0;t<4;t++){
+    var s=q[CHs[t]];
+    for(j=0;j<bh;j++)for(i=0;i<bw;i++)tmp[j*bw+i]=s[(j0+j)*W+i0+i];
+    for(j=j0;j<=j1;j++)for(i=i0;i<=i1;i++){
+      ex=i-gx;ey=j-gy;g=Math.exp(-(ex*ex+ey*ey)/s2);k=.15*g*push;
+      x=gx+ex*(1-k)-i0;y=gy+ey*(1-k)-j0;
+      if(x<0)x=0;else if(x>bw-1.001)x=bw-1.001;
+      if(y<0)y=0;else if(y>bh-1.001)y=bh-1.001;
+      var xi=x|0,yi=y|0,fx=x-xi,fy=y-yi,p=yi*bw+xi;
+      s[j*W+i]=((tmp[p]*(1-fx)+tmp[p+1]*fx)*(1-fy)+(tmp[p+bw]*(1-fx)+tmp[p+bw+1]*fx)*fy)*(1-Math.min(1,1.6*g*push));
+    }
+  }
+}
+function drop(gx,gy,a){a=a||1;if(sel===5){water(gx,gy,a);idle=false;return}
+  var R=7,s2=2*3.5*3.5;
+  for(var j=Math.max(1,(gy-R)|0);j<Math.min(H-1,gy+R);j++)for(var i=Math.max(1,(gx-R)|0);i<Math.min(W-1,gx+R);i++){
+    var dx=i-gx,dy=j-gy,g=Math.exp(-(dx*dx+dy*dy)/s2),id=j*W+i;
+    q[sel][id]+=8*g*a;q[3][id]=Math.min(4,q[3][id]+3.2*g*Math.max(a,.8));
+  }
+  idle=false;
+}
+var load=[0,0,0,0],CH=[0,1,2,4];
+function smudge(gx,gy){
+  var R=8,s2=32,sg=0,A=[0,0,0,0],i,j,t,id,g,ex,ey;
+  var j0=Math.max(1,(gy-R)|0),j1=Math.min(H-1,gy+R),i0=Math.max(1,(gx-R)|0),i1=Math.min(W-1,gx+R);
+  for(j=j0;j<j1;j++)for(i=i0;i<i1;i++){ex=i-gx;ey=j-gy;g=Math.exp(-(ex*ex+ey*ey)/s2);id=j*W+i;sg+=g;for(t=0;t<4;t++)A[t]+=q[CH[t]][id]*g}
+  if(sg<=0)return;
+  for(t=0;t<4;t++){A[t]/=sg;load[t]+=(A[t]-load[t])*.3}
+  for(j=j0;j<j1;j++)for(i=i0;i<i1;i++){ex=i-gx;ey=j-gy;g=Math.exp(-(ex*ex+ey*ey)/s2);id=j*W+i;for(t=0;t<4;t++)q[CH[t]][id]+=(load[t]-q[CH[t]][id])*g*.2}
+}
+function swipe(gx,gy,dx,dy){smudge(gx,gy);swipe0(gx,gy,dx,dy)}
+function swipe0(gx,gy,dx,dy){
+  var R=8,s2=2*4*4;
+  for(var j=Math.max(1,(gy-R)|0);j<Math.min(H-1,gy+R);j++)for(var i=Math.max(1,(gx-R)|0);i<Math.min(W-1,gx+R);i++){
+    var ex=i-gx,ey=j-gy,g=Math.exp(-(ex*ex+ey*ey)/s2),id=j*W+i;
+    u[id]+=dx*g*.9;v[id]+=dy*g*.9;
+    q[3][id]=Math.min(1.2,q[3][id]+g*.35);
+  }
+  vmax=1;idle=false;
+}
+var down=null,hint=document.getElementById('hint');
+function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX,y:e.clientY,gx:(e.clientX-r.left)*W/r.width,gy:(e.clientY-r.top)*H/r.height,s:W/r.width}}
+cv.addEventListener('pointerdown',function(e){
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  load[0]=load[1]=load[2]=load[3]=0;var p0=pos(e);down={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,held:false,t:performance.now(),gx:p0.gx,gy:p0.gy};
+});
+cv.addEventListener('pointermove',function(e){
+  if(!down)return;
+  if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){down.moved=true}
+  if(!down.moved)return;
+  var p=pos(e),dx=(e.clientX-down.lx)*p.s,dy=(e.clientY-down.ly)*p.s;
+  dx=Math.max(-6,Math.min(6,dx));dy=Math.max(-6,Math.min(6,dy));
+  var n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/3));
+  for(var s=1;s<=n;s++){var t=s/n;swipe(p.gx-(dx/p.s>0?0:0)-dx*(1-t),p.gy-dy*(1-t),dx/n,dy/n)}
+  down.lx=e.clientX;down.ly=e.clientY;hint.classList.add('off');
+});
+cv.addEventListener('pointerup',function(e){
+  if(down&&!down.moved){if(!down.held){var p=pos(e);drop(p.gx,p.gy)}hint.classList.add('off')}
+  down=null;
+});
+cv.addEventListener('pointercancel',function(){down=null});
+[0,1,2,3,4].forEach(function(i){
+  document.getElementById('s'+i).addEventListener('click',function(){
+    sel=i===3?4:i===4?5:i;[0,1,2,3,4].forEach(function(j){document.getElementById('s'+j).setAttribute('aria-pressed',j===i?'true':'false')});
+  });
+});
+document.getElementById('reset').addEventListener('click',function(){
+  for(var t=0;t<5;t++){q[t].fill(0);q2[t].fill(0)}
+  u.fill(0);v.fill(0);vmax=0;idle=true;render();
+});
+var bar=document.getElementById('bar'),tog=document.getElementById('tog');
+tog.addEventListener('click',function(){
+  var m=!bar.classList.contains('min');
+  bar.classList.toggle('min',m);document.body.classList.toggle('min',m);
+  tog.setAttribute('aria-label',m?'操作を表示':'操作を隠す');tog.setAttribute('aria-expanded',m?'false':'true');
+});
+init();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
