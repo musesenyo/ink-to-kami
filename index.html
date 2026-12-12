@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>インクと紙</title>
-<meta name="claude:search" content="白い紙にCMYのインクをたらすインタラクティブな作品。タップすると紙の繊維に沿って網目状ににじみ、スワイプするとマーブリングのように混ざる。水彩やエブルのような流体シミュレーションの遊び。">
+<title>Ink and Paper</title>
+<meta name="claude:search" content="An interactive piece: drop CMY ink onto white paper. A tap bleeds along the paper fibers in a fine web; swiping swirls it like marbling. A fluid-simulation toy, like watercolor or ebru.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--line:rgba(43,42,39,.14);--bg:#e9e5dc;--ui:#2b2a27;--ui-soft:rgba(43,42,39,.55);--bar:rgba(247,243,234,.82);
@@ -34,16 +34,16 @@ body.min #hint{opacity:0}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hint">タップでインクをたらす ／ 長押しでたくさん ／ なぞると混ざる</div>
+<div id="hint">Tap to drop ink / Hold for more / Drag to mix</div>
 <div id="bar">
-  <button class="sw" id="s0" style="background:#1aa7d9" aria-label="シアン" aria-pressed="true"></button>
-  <button class="sw" id="s1" style="background:#e0368f" aria-label="マゼンタ" aria-pressed="false"></button>
-  <button class="sw" id="s2" style="background:#f4d50f" aria-label="イエロー" aria-pressed="false"></button>
-  <button class="sw" id="s3" style="background:#fff;border:1.5px solid rgba(128,128,128,.55)" aria-label="ホワイト" aria-pressed="false"></button>
-  <button class="sw" id="s4" style="background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(150,200,235,.3) 65%);border:1.5px dashed rgba(128,128,128,.7)" aria-label="透明（水）" aria-pressed="false"></button>
+  <button class="sw" id="s0" style="background:#1aa7d9" aria-label="Cyan" aria-pressed="true"></button>
+  <button class="sw" id="s1" style="background:#e0368f" aria-label="Magenta" aria-pressed="false"></button>
+  <button class="sw" id="s2" style="background:#f4d50f" aria-label="Yellow" aria-pressed="false"></button>
+  <button class="sw" id="s3" style="background:#fff;border:1.5px solid rgba(128,128,128,.55)" aria-label="White" aria-pressed="false"></button>
+  <button class="sw" id="s4" style="background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95),rgba(150,200,235,.3) 65%);border:1.5px dashed rgba(128,128,128,.7)" aria-label="Clear (water)" aria-pressed="false"></button>
   <span class="sep"></span>
-  <button id="reset">リセット</button>
-  <button id="tog" aria-label="操作を隠す" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>
+  <button id="reset">Reset</button>
+  <button id="tog" aria-label="Hide controls" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>
 </div>
 <script>
 (function(){
@@ -215,7 +215,7 @@ var bar=document.getElementById('bar'),tog=document.getElementById('tog');
 tog.addEventListener('click',function(){
   var m=!bar.classList.contains('min');
   bar.classList.toggle('min',m);document.body.classList.toggle('min',m);
-  tog.setAttribute('aria-label',m?'操作を表示':'操作を隠す');tog.setAttribute('aria-expanded',m?'false':'true');
+  tog.setAttribute('aria-label',m?'Show controls':'Hide controls');tog.setAttribute('aria-expanded',m?'false':'true');
 });
 init();
 requestAnimationFrame(frame);
