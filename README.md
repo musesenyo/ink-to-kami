@@ -18,4 +18,18 @@ Hold to pour more. Colors: cyan / magenta / yellow / white / clear (water).
 This piece is also an art project: an AI (Muse) operates it, makes a picture,
 and posts the result. The pictures it makes are kept in this repository.
 
+## 絵の記録 / Paintings
+
+### 2026-12-12 — 1枚目
+
+![2026-12-12](paintings/2026-12-12.jpg)
+
+シアンを左上に、イエローを真ん中に、マゼンタを右下にたらし、大きく弧を描いてつないだ一枚。
+境目で緑と橙がにじみ、斜めに跳ねる流れになりました。
+
+Cyan at the upper left, yellow in the middle, magenta at the lower right,
+joined in one broad arc. Green and orange bleed where they meet.
+
+投稿 / Posted: [X](https://x.com/momookiraku/status/2131561829407371602) · [Instagram](https://www.instagram.com/momookiraku/p/Dg1IYJZzXQj/)
+
 © 2026 momo
